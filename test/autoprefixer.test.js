@@ -1255,4 +1255,131 @@ test('overrideBrowserslist with single browser string', () => {
   match(instance.info(), /Browsers:\s+IE: 10/)
 })
 
+test('supports dynamic overrideBrowserslist via process options', () => {
+  let ap = autoprefixer({ overrideBrowserslist: ['Chrome 25'] })
+  let css = 'a{display:flex}'
+
+  let result1 = postcss([ap]).process(css)
+  equal(
+    result1.css,
+    'a{display:-webkit-flex;display:flex}'
+  )
+
+  let result2 = postcss([ap]).process(css, {
+    autoprefixer: {
+      overrideBrowserslist: ['IE 10']
+    }
+  })
+  equal(
+    result2.css,
+    'a{display:-ms-flexbox;display:flex}'
+  )
+
+  let result3 = postcss([ap]).process(css, {
+    autoprefixer: {
+      overrideBrowserslist: ['IE 10', 'Chrome 25']
+    }
+  })
+  equal(
+    result3.css,
+    'a{display:-webkit-flex;display:-ms-flexbox;display:flex}'
+  )
+})
+
+test('dynamic overrideBrowserslist supports comma-separated string', () => {
+  let ap = autoprefixer()
+  let css = 'a{display:flex}'
+
+  let result = postcss([ap]).process(css, {
+    autoprefixer: {
+      overrideBrowserslist: 'IE 10, Chrome 25'
+    }
+  })
+  equal(
+    result.css,
+    'a{display:-webkit-flex;display:-ms-flexbox;display:flex}'
+  )
+})
+
+test('dynamic overrideBrowserslist filters empty values', () => {
+  let ap = autoprefixer()
+  let css = 'a{display:flex}'
+
+  let result = postcss([ap]).process(css, {
+    autoprefixer: {
+      overrideBrowserslist: [' IE 10 ', '', null, '  Chrome 25  ']
+    }
+  })
+  equal(
+    result.css,
+    'a{display:-webkit-flex;display:-ms-flexbox;display:flex}'
+  )
+})
+
+test('dynamic overrideBrowserslist takes precedence over plugin options', () => {
+  let ap = autoprefixer({ overrideBrowserslist: ['Chrome 25'] })
+  let css = 'a{display:flex}'
+
+  let result1 = postcss([ap]).process(css)
+  equal(
+    result1.css,
+    'a{display:-webkit-flex;display:flex}'
+  )
+
+  let result2 = postcss([ap]).process(css, {
+    autoprefixer: {
+      overrideBrowserslist: ['IE 10']
+    }
+  })
+  equal(
+    result2.css,
+    'a{display:-ms-flexbox;display:flex}'
+  )
+
+  let result3 = postcss([ap]).process(css)
+  equal(
+    result3.css,
+    'a{display:-webkit-flex;display:flex}'
+  )
+})
+
+test('hot reload scenario: same plugin instance with different browser lists', () => {
+  let ap = autoprefixer()
+  let css = 'a{display:flex}'
+
+  let browsersList = [
+    { list: ['Chrome 25'], expected: '-webkit-flex' },
+    { list: ['IE 10'], expected: '-ms-flexbox' },
+    { list: ['Firefox 21'], expected: '-moz-box' },
+    { list: ['Safari 8'], expected: '-webkit-flex' }
+  ]
+
+  for (let config of browsersList) {
+    let result = postcss([ap]).process(css, {
+      autoprefixer: {
+        overrideBrowserslist: config.list
+      }
+    })
+    match(result.css, config.expected)
+  }
+})
+
+test('dynamic overrideBrowserslist with empty array removes all prefixes', () => {
+  let ap = autoprefixer({ overrideBrowserslist: ['Chrome 25', 'IE 10'] })
+  let css = 'a{display:flex}'
+
+  let result1 = postcss([ap]).process(css)
+  equal(
+    result1.css,
+    'a{display:-webkit-flex;display:-ms-flexbox;display:flex}'
+  )
+
+  let result2 = postcss([ap]).process(css, {
+    autoprefixer: {
+      overrideBrowserslist: []
+    }
+  })
+  equal(result2.css, 'a{display:flex}')
+})
+
 test.run()

@@ -83,6 +83,24 @@ declare namespace autoprefixer {
     browsers: BrowserslistValue
   }
 
+  /**
+   * Options that can be passed to PostCSS process() method for dynamic browser list updates.
+   *
+   * @example
+   * ```js
+   * postcss([autoprefixer]).process(css, {
+   *   from: 'input.css',
+   *   autoprefixer: {
+   *     overrideBrowserslist: ['> 1%', 'last 2 versions']
+   *   }
+   * })
+   * ```
+   */
+  interface ProcessOptions {
+    /** Override browser list for this specific process call */
+    overrideBrowserslist?: BrowserslistValue
+  }
+
   /** Autoprefixer data */
   let data: ExportedAPI['data']
 
@@ -93,6 +111,17 @@ declare namespace autoprefixer {
   let info: ExportedAPI['info']
 
   let postcss: true
+}
+
+declare module 'postcss' {
+  interface ProcessOptions {
+    /**
+     * Autoprefixer-specific options for dynamic browser list updates.
+     * Allows overriding the browser list on a per-process basis,
+     * useful for hot-reloading scenarios.
+     */
+    autoprefixer?: autoprefixer.ProcessOptions
+  }
 }
 
 declare global {
