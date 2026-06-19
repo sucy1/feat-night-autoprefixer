@@ -1189,4 +1189,70 @@ test('supports latest Firefox stretch', () => {
   equal(result.warnings().length, 2)
 })
 
+test('supports overrideBrowserslist as comma-separated string', () => {
+  let instance = autoprefixer({
+    overrideBrowserslist: 'IE 10, chrome 25'
+  })
+  equal(instance.browsers, ['IE 10', 'chrome 25'])
+  let result = postcss([instance]).process('a{display:flex}')
+  equal(
+    result.css,
+    'a{display:-webkit-flex;display:-ms-flexbox;display:flex}'
+  )
+})
+
+test('trims spaces in overrideBrowserslist array items', () => {
+  let instance = autoprefixer({
+    overrideBrowserslist: [' chrome 25 ', '  opera 12', 'firefox 21  ']
+  })
+  equal(instance.browsers, ['chrome 25', 'opera 12', 'firefox 21'])
+  match(
+    instance.info(),
+    /Browsers:\s+Chrome: 25\s+Firefox: 21\s+Opera: 12/
+  )
+})
+
+test('trims spaces in overrideBrowserslist string items', () => {
+  let instance = autoprefixer({
+    overrideBrowserslist: ' chrome 25 , opera 12 , firefox 21'
+  })
+  equal(instance.browsers, ['chrome 25', 'opera 12', 'firefox 21'])
+})
+
+test('filters empty strings from overrideBrowserslist array', () => {
+  let instance = autoprefixer({
+    overrideBrowserslist: ['chrome 25', '', 'opera 12', null, undefined, '  ']
+  })
+  equal(instance.browsers, ['chrome 25', 'opera 12'])
+})
+
+test('filters empty strings from overrideBrowserslist string', () => {
+  let instance = autoprefixer({
+    overrideBrowserslist: 'chrome 25, , opera 12,  ,firefox 21'
+  })
+  equal(instance.browsers, ['chrome 25', 'opera 12', 'firefox 21'])
+})
+
+test('overrideBrowserslist takes precedence over browserslist config', () => {
+  let from = join(__dirname, 'cases/config/test.css')
+  let input = read('config/test')
+  let instance = autoprefixer({
+    overrideBrowserslist: ['IE 10']
+  })
+  let result = postcss([instance]).process(input, { from })
+  match(instance.info(), /Browsers:\s+IE: 10/)
+  equal(
+    result.css,
+    'a {\n  display: -ms-flexbox;\n  display: flex;\n}\n'
+  )
+})
+
+test('overrideBrowserslist with single browser string', () => {
+  let instance = autoprefixer({
+    overrideBrowserslist: 'IE 10'
+  })
+  equal(instance.browsers, ['IE 10'])
+  match(instance.info(), /Browsers:\s+IE: 10/)
+})
+
 test.run()

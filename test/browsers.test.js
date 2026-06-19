@@ -62,4 +62,53 @@ test('return true for selected browsers', () => {
   is(browsers.isSelected('ie 6'), false)
 })
 
+test('normalizes comma-separated string requirements', () => {
+  let browsers = new Browsers(agents, 'chrome 30, firefox 25')
+  equal(browsers.requirements, ['chrome 30', 'firefox 25'])
+})
+
+test('trims spaces in string requirements', () => {
+  let browsers = new Browsers(agents, ' chrome 30 , firefox 25 ')
+  equal(browsers.requirements, ['chrome 30', 'firefox 25'])
+})
+
+test('trims spaces in array requirements', () => {
+  let browsers = new Browsers(agents, [' chrome 30 ', '  firefox 25'])
+  equal(browsers.requirements, ['chrome 30', 'firefox 25'])
+})
+
+test('filters empty values from array requirements', () => {
+  let browsers = new Browsers(agents, ['chrome 30', '', null, undefined, '  '])
+  equal(browsers.requirements, ['chrome 30'])
+  equal(browsers.selected, ['chrome 30'])
+})
+
+test('filters empty entries from string requirements', () => {
+  let browsers = new Browsers(agents, 'chrome 30, , firefox 25,  ,')
+  equal(browsers.requirements, ['chrome 30', 'firefox 25'])
+})
+
+test('hasCustomRequirements returns true for custom requirements', () => {
+  let browsers1 = new Browsers(agents, ['chrome 30'])
+  is(browsers1.hasCustomRequirements(), true)
+
+  let browsers2 = new Browsers(agents, 'chrome 30')
+  is(browsers2.hasCustomRequirements(), true)
+})
+
+test('hasCustomRequirements returns false for no requirements', () => {
+  let from = join(__dirname, 'cases/config/test.css')
+  let browsers1 = new Browsers(agents, undefined, { from })
+  is(browsers1.hasCustomRequirements(), false)
+
+  let browsers2 = new Browsers(agents, [], { from })
+  is(browsers2.hasCustomRequirements(), false)
+})
+
+test('stores original requirements after normalization', () => {
+  let browsers = new Browsers(agents, [' Chrome 30 ', 'Firefox 25'])
+  equal(browsers.requirements, ['Chrome 30', 'Firefox 25'])
+  equal(browsers.selected, ['chrome 30', 'firefox 25'])
+})
+
 test.run()

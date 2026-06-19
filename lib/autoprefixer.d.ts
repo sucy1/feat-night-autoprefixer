@@ -17,6 +17,8 @@ declare function autoprefixer(
 declare namespace autoprefixer {
   type GridValue = 'autoplace' | 'no-autoplace'
 
+  type BrowserslistValue = string | readonly string[]
+
   interface Options {
     /** environment for `Browserslist` */
     env?: string
@@ -46,9 +48,18 @@ declare namespace autoprefixer {
      * list of queries for target browsers.
      * Try to not use it.
      * The best practice is to use `.browserslistrc` config or `browserslist` key in `package.json`
-     * to share target browsers with Babel, ESLint and Stylelint
+     * to share target browsers with Babel, ESLint and Stylelint.
+     *
+     * Accepts either a single string with comma-separated queries or an array of query strings.
+     * When provided, this overrides any Browserslist configuration found in the project.
+     *
+     * @example
+     * ```js
+     * autoprefixer({ overrideBrowserslist: ['> 1%', 'last 2 versions'] })
+     * autoprefixer({ overrideBrowserslist: '> 1%, last 2 versions' })
+     * ```
      */
-    overrideBrowserslist?: string | string[]
+    overrideBrowserslist?: BrowserslistValue
 
     /** do not raise error on unknown browser version in `Browserslist` config. */
     ignoreUnknownVersions?: boolean
@@ -69,7 +80,7 @@ declare namespace autoprefixer {
 
     options: Options
 
-    browsers: string | string[]
+    browsers: BrowserslistValue
   }
 
   /** Autoprefixer data */
