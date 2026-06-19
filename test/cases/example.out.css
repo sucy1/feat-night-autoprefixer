@@ -1,0 +1,13 @@
+::-moz-placeholder {
+  color: gray;
+}
+
+::placeholder {
+  color: gray;
+}
+
+.image {
+  width: -webkit-fill-available;
+  width: -moz-available;
+  width: stretch;
+}
