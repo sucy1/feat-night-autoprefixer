@@ -111,4 +111,109 @@ test('stores original requirements after normalization', () => {
   equal(browsers.selected, ['chrome 30', 'firefox 25'])
 })
 
+test('caches parse results for identical configs', () => {
+  Browsers.clearCache()
+  let stats1 = Browsers.getCacheStats()
+  equal(stats1.hits, 0)
+  equal(stats1.misses, 0)
+
+  new Browsers(agents, ['chrome 30', 'firefox 25'])
+  let stats2 = Browsers.getCacheStats()
+  equal(stats2.misses, 1)
+  equal(stats2.hits, 0)
+
+  new Browsers(agents, ['chrome 30', 'firefox 25'])
+  let stats3 = Browsers.getCacheStats()
+  equal(stats3.misses, 1)
+  equal(stats3.hits, 1)
+
+  new Browsers(agents, ['chrome 30', 'firefox 25'])
+  let stats4 = Browsers.getCacheStats()
+  equal(stats4.misses, 1)
+  equal(stats4.hits, 2)
+  equal(stats4.size, 1)
+})
+
+test('re-parses when requirements change', () => {
+  Browsers.clearCache()
+
+  new Browsers(agents, ['chrome 30'])
+  let stats1 = Browsers.getCacheStats()
+  equal(stats1.misses, 1)
+  equal(stats1.size, 1)
+
+  new Browsers(agents, ['firefox 25'])
+  let stats2 = Browsers.getCacheStats()
+  equal(stats2.misses, 2)
+  equal(stats2.hits, 0)
+  equal(stats2.size, 2)
+})
+
+test('re-parses when path option changes', () => {
+  Browsers.clearCache()
+
+  new Browsers(agents, undefined, { from: '/path/a' })
+  let stats1 = Browsers.getCacheStats()
+  equal(stats1.misses, 1)
+
+  new Browsers(agents, undefined, { from: '/path/a' })
+  let stats2 = Browsers.getCacheStats()
+  equal(stats2.hits, 1)
+  equal(stats2.misses, 1)
+
+  new Browsers(agents, undefined, { from: '/path/b' })
+  let stats3 = Browsers.getCacheStats()
+  equal(stats3.hits, 1)
+  equal(stats3.misses, 2)
+})
+
+test('re-parses when browserslist options change', () => {
+  Browsers.clearCache()
+
+  new Browsers(agents, ['chrome 100'], {}, { ignoreUnknownVersions: false })
+  let stats1 = Browsers.getCacheStats()
+  equal(stats1.misses, 1)
+
+  new Browsers(agents, ['chrome 100'], {}, { ignoreUnknownVersions: false })
+  let stats2 = Browsers.getCacheStats()
+  equal(stats2.hits, 1)
+
+  new Browsers(agents, ['chrome 100'], {}, { ignoreUnknownVersions: true })
+  let stats3 = Browsers.getCacheStats()
+  equal(stats3.hits, 1)
+  equal(stats3.misses, 2)
+})
+
+test('clearCache resets all cache data', () => {
+  Browsers.clearCache()
+
+  new Browsers(agents, ['chrome 30'])
+  new Browsers(agents, ['chrome 30'])
+  new Browsers(agents, ['firefox 25'])
+
+  let statsBefore = Browsers.getCacheStats()
+  equal(statsBefore.size, 2)
+  equal(statsBefore.hits, 1)
+  equal(statsBefore.misses, 2)
+
+  Browsers.clearCache()
+  let statsAfter = Browsers.getCacheStats()
+  equal(statsAfter.size, 0)
+  equal(statsAfter.hits, 0)
+  equal(statsAfter.misses, 0)
+})
+
+test('cached results are identical to fresh parse results', () => {
+  Browsers.clearCache()
+
+  let b1 = new Browsers(agents, ['chrome 30', 'firefox 25', 'IE 10'])
+  let b2 = new Browsers(agents, ['chrome 30', 'firefox 25', 'IE 10'])
+
+  equal(b1.selected, b2.selected)
+  equal(b1.selected.includes('ie 10'), true)
+  equal(b1.selected.includes('chrome 30'), true)
+  equal(b1.selected.includes('firefox 25'), true)
+  equal(b1.selected.length, 3)
+})
+
 test.run()

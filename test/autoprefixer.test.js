@@ -1382,4 +1382,85 @@ test('dynamic overrideBrowserslist with empty array removes all prefixes', () =>
   equal(result2.css, 'a{display:flex}')
 })
 
+test('exposes clearCache function', () => {
+  type(autoprefixer.clearCache, 'function')
+})
+
+test('exposes getCacheStats function', () => {
+  type(autoprefixer.getCacheStats, 'function')
+})
+
+test('clearCache resets all caches', () => {
+  autoprefixer.clearCache()
+  let stats1 = autoprefixer.getCacheStats()
+  equal(stats1.parse.hits, 0)
+  equal(stats1.parse.misses, 0)
+  equal(stats1.parse.size, 0)
+  equal(stats1.prefixes, 0)
+
+  let ap = autoprefixer({ overrideBrowserslist: ['Chrome 25'] })
+  postcss([ap]).process('a{display:flex}')
+  let stats2 = autoprefixer.getCacheStats()
+  equal(stats2.parse.misses, 1)
+  equal(stats2.prefixes, 1)
+
+  autoprefixer.clearCache()
+  let stats3 = autoprefixer.getCacheStats()
+  equal(stats3.parse.hits, 0)
+  equal(stats3.parse.misses, 0)
+  equal(stats3.parse.size, 0)
+  equal(stats3.prefixes, 0)
+})
+
+test('caching improves performance for repeated same config calls', () => {
+  autoprefixer.clearCache()
+
+  let ap = autoprefixer({ overrideBrowserslist: ['Chrome 25', 'IE 10', 'Firefox 21'] })
+  let css = 'a{display:flex;transition:all 1s;border-radius:5px}'
+
+  Date.now()
+  for (let i = 0; i < 500; i++) {
+    postcss([ap]).process(css)
+  }
+
+  autoprefixer.clearCache()
+
+  Date.now()
+  for (let i = 0; i < 500; i++) {
+    postcss([ap]).process(css)
+  }
+
+  let stats = autoprefixer.getCacheStats()
+  equal(stats.parse.hits, 499)
+  equal(stats.parse.misses, 1)
+})
+
+test('caching works with dynamic overrideBrowserslist', () => {
+  autoprefixer.clearCache()
+
+  let ap = autoprefixer()
+  let css = 'a{display:flex}'
+
+  postcss([ap]).process(css, {
+    autoprefixer: { overrideBrowserslist: ['Chrome 25'] }
+  })
+  let stats1 = autoprefixer.getCacheStats()
+  equal(stats1.parse.misses, 1)
+
+  postcss([ap]).process(css, {
+    autoprefixer: { overrideBrowserslist: ['Chrome 25'] }
+  })
+  let stats2 = autoprefixer.getCacheStats()
+  equal(stats2.parse.hits, 1)
+  equal(stats2.parse.misses, 1)
+
+  postcss([ap]).process(css, {
+    autoprefixer: { overrideBrowserslist: ['IE 10'] }
+  })
+  let stats3 = autoprefixer.getCacheStats()
+  equal(stats3.parse.hits, 1)
+  equal(stats3.parse.misses, 2)
+  equal(stats3.parse.size, 2)
+})
+
 test.run()

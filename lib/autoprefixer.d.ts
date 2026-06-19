@@ -110,6 +110,25 @@ declare namespace autoprefixer {
   /** Inspect with default Autoprefixer */
   let info: ExportedAPI['info']
 
+  /**
+   * Clear all internal caches including browserslist parse cache
+   * and prefixes cache. Useful when browserslist config files
+   * change on disk during development (e.g. hot reload).
+   */
+  function clearCache(): void
+
+  /**
+   * Get cache statistics for monitoring and debugging.
+   */
+  function getCacheStats(): {
+    parse: {
+      hits: number
+      misses: number
+      size: number
+    }
+    prefixes: number
+  }
+
   let postcss: true
 }
 
